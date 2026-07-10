@@ -1,0 +1,1000 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Session 02: Giới thiệu Docker</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        brand: { primary: "#0ea5e9", dark: "#0284c7", black: "#0f172a", accent: "#38bdf8" }
+      },
+      fontFamily: {
+        sans: ["Inter", "system-ui", "sans-serif"],
+        montserrat: ["Montserrat", "sans-serif"]
+      }
+    }
+  }
+}
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Montserrat:wght@500;700;800;900&display=swap" rel="stylesheet"/>
+<script src="https://unpkg.com/@phosphor-icons/web"></script>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet" />
+<style>
+  * { box-sizing: border-box; }
+  body { background: #f8fafc; color: #334155; overflow: hidden; font-family: Inter, sans-serif; margin: 0; }
+  .slide-container { width: 100vw; height: 100vh; display: flex; flex-direction: column; outline: none; }
+  .slides-wrapper { flex: 1; position: relative; overflow: hidden; background: #f8fafc; }
+  .slide-page { position: absolute; inset: 0; display: none; flex-direction: column; background: #f8fafc; z-index: 1; }
+  .slide-page.active { display: flex; z-index: 10; }
+  .slide-shell { width: 100%; height: 100%; max-width: 1280px; margin: 0 auto; padding: 28px 48px 40px; display: flex; flex-direction: column; min-height: 0; }
+  .slide-head { flex-shrink: 0; padding-bottom: 14px; margin-bottom: 18px; border-bottom: 1px solid #e2e8f0; }
+  .slide-body { flex: 1; min-height: 0; display: flex; align-items: center; }
+  .slide-body.col { flex-direction: column; align-items: stretch; justify-content: center; }
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 36px; width: 100%; height: 100%; align-items: center; min-height: 0; }
+  .col { display: flex; flex-direction: column; justify-content: center; min-height: 0; min-width: 0; }
+  
+  .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 4px 12px rgba(0,0,0,.03); }
+  .card-soft { background: #fff; border: 1px solid #f1f5f9; border-radius: 12px; }
+  .illust { width:100%;max-height:400px;aspect-ratio:16/10;border-radius:16px;border:1px solid #e2e8f0;background:linear-gradient(180deg,#f8fafc,#fff);box-shadow:0 8px 28px rgba(15,23,42,.06);overflow:hidden;position:relative;display:flex;align-items:center;justify-content:center }
+  .illust img { width:100%;height:100%;object-fit:cover;opacity:0.9 }
+  .illust-label { position:absolute;left:12px;bottom:12px;background:rgba(255,255,255,.94);border:1px solid rgba(14,165,233,.3);color:#0ea5e9;font-size:10px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:5px 10px;border-radius:999px }
+  .title-modern { position: relative; display: inline-block; z-index: 1; padding: 0 6px; }
+  .title-modern::before { content: ""; position: absolute; left: 0; bottom: 3px; width: 100%; height: 10px; background: rgba(14,165,233,.2); z-index: -1; transform: skew(-12deg); }
+  
+  .slide-page .animate-item { opacity: 0; transform: translateY(20px); }
+  .slide-page.active .animate-item { animation: fadeInUp .65s cubic-bezier(.16,1,.3,1) forwards; }
+  .slide-page .animate-scale { opacity: 0; transform: scale(.92); }
+  .slide-page.active .animate-scale { animation: scaleIn .5s cubic-bezier(.175,.885,.32,1.275) forwards; }
+  @keyframes fadeInUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes scaleIn { from { opacity: 0; transform: scale(.92); } to { opacity: 1; transform: scale(1); } }
+  
+  .delay-100 { animation-delay: .1s !important; } .delay-150 { animation-delay: .15s !important; }
+  .delay-200 { animation-delay: .2s !important; } .delay-250 { animation-delay: .25s !important; }
+  .delay-300 { animation-delay: .3s !important; } .delay-350 { animation-delay: .35s !important; }
+  .delay-400 { animation-delay: .4s !important; } .delay-450 { animation-delay: .45s !important; }
+  
+  .nav-btn { position: fixed; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; background: rgba(255,255,255,.9); color: #0f172a; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all .25s; z-index: 100; box-shadow: 0 4px 12px rgba(0,0,0,.1); opacity: .25; }
+  .nav-btn:hover { background: #0ea5e9; color: #fff; transform: translateY(-50%) scale(1.08); opacity: 1; }
+  .nav-prev { left: 16px; } .nav-next { right: 16px; }
+  .slide-counter { position: fixed; bottom: 14px; right: 22px; font-size: 12px; color: #64748b; z-index: 100; font-weight: 600; }
+  .progress-bar { position: fixed; top: 0; left: 0; height: 3px; background: #0ea5e9; z-index: 200; transition: width .35s ease; }
+  
+  pre[class*="language-"] { border-radius: 8px; margin: 0; font-size: 13px; background: #0f172a; }
+  .svg-container { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; background: #fff; border-radius: 12px; border: 1px solid #e2e8f0; }
+  .code-block-header { background: #1e293b; color: #94a3b8; font-size: 11px; padding: 6px 12px; border-top-left-radius: 8px; border-top-right-radius: 8px; font-family: monospace; display: flex; justify-content: space-between; }
+  .code-block-body { padding: 12px; overflow-x: auto; background: #0f172a; border-bottom-left-radius: 8px; border-bottom-right-radius: 8px; }
+  .code-block-body code { color: #f8fafc; font-family: monospace; font-size: 13px; line-height: 1.5; white-space: pre; }
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+</head>
+<body>
+<div class="slide-container" tabindex="0" id="deck">
+  <div class="progress-bar" id="progressBar" style="width:0%"></div>
+  
+  <header class="w-full h-[64px] bg-white flex items-center justify-between px-8 border-b border-gray-200 shrink-0 z-50">
+    <div class="flex items-center gap-3">
+      <div class="w-8 h-8 rounded bg-brand-primary flex items-center justify-center text-white"><i class="ph ph-docker-logo text-xl"></i></div>
+      <span class="font-montserrat font-bold text-sm text-brand-black">DevOps Mastery</span>
+    </div>
+    <nav class="flex gap-4 text-xs font-semibold text-gray-400 h-full" id="navTabs">
+      <button class="nav-tab px-2 h-full flex items-center relative hover:text-brand-primary" onclick="goToSlide(0)">Mở đầu</button>
+      <button class="nav-tab px-2 h-full flex items-center relative hover:text-brand-primary" onclick="goToSlide(1)">VM vs Container</button>
+      <button class="nav-tab px-2 h-full flex items-center relative hover:text-brand-primary" onclick="goToSlide(6)">Khái niệm</button>
+      <button class="nav-tab px-2 h-full flex items-center relative hover:text-brand-primary" onclick="goToSlide(11)">Cài đặt</button>
+      <button class="nav-tab px-2 h-full flex items-center relative hover:text-brand-primary" onclick="goToSlide(16)">Vòng đời</button>
+      <button class="nav-tab px-2 h-full flex items-center relative hover:text-brand-primary" onclick="goToSlide(21)">Logs & Exec</button>
+    </nav>
+  </header>
+
+  <div class="slides-wrapper">
+    <!-- SLIDE 0: COVER -->
+    <div class="slide-page active" id="slide-0" data-nav="0">
+      <div class="flex w-full h-full">
+        <div class="w-5/12 bg-white flex flex-col justify-center px-14">
+          <div class="w-16 h-16 rounded-2xl bg-sky-50 text-brand-primary flex items-center justify-center mb-6 animate-item delay-100">
+            <i class="ph ph-anchor text-3xl"></i>
+          </div>
+          <h1 class="font-montserrat font-black text-[42px] text-brand-black leading-[1.1] mb-5 animate-item delay-200">
+            Session 02<br/><span class="text-brand-primary">Giới thiệu Docker</span>
+          </h1>
+          <p class="text-gray-500 text-[15px] leading-relaxed font-medium animate-item delay-300 border-l-4 border-brand-primary pl-4 max-w-md">
+            Tìm hiểu về công nghệ Ảo hoá Container, vòng đời của Docker, cách đóng gói và chạy mọi ứng dụng trên mọi môi trường.
+          </p>
+        </div>
+        <div class="w-7/12 bg-slate-900 flex flex-col justify-center items-center px-14 relative overflow-hidden text-white">
+          <div class="absolute inset-0 opacity-20" style="background-image: radial-gradient(#0ea5e9 1px, transparent 1px); background-size: 20px 20px;"></div>
+          <div class="z-10 text-center animate-scale delay-400">
+             <i class="ph ph-docker-logo text-[120px] text-brand-primary drop-shadow-[0_0_30px_rgba(14,165,233,0.5)]"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= LESSON 1: VM VS CONTAINER ================= -->
+    <!-- SLIDE 1: VẤN ĐỀ -->
+    <div class="slide-page" id="slide-1" data-nav="1">
+      <div class="slide-shell">
+        <div class="slide-head animate-item delay-100">
+          <h2 class="text-3xl font-montserrat font-black title-modern mb-1">Vấn đề: "Nó chạy được trên máy tôi!"</h2>
+          <span class="text-xs font-bold text-brand-primary uppercase">Lesson 01 - Tại sao cần Container?</span>
+        </div>
+        <div class="slide-body">
+          <div class="split">
+            <div class="col space-y-5">
+              <div class="card p-5 animate-item delay-200 border-l-4 border-red-500">
+                <div class="flex items-center gap-3 mb-2">
+                  <i class="ph ph-warning-circle text-2xl text-red-500"></i>
+                  <h4 class="font-bold text-slate-800">Môi trường không đồng nhất</h4>
+                </div>
+                <p class="text-sm text-slate-600">Dev xài Windows, Server xài Linux. Thiếu thư viện, sai phiên bản phần mềm khiến ứng dụng "chết" khi lên Production.</p>
+              </div>
+              <div class="card p-5 animate-item delay-300 border-l-4 border-orange-400">
+                <div class="flex items-center gap-3 mb-2">
+                  <i class="ph ph-desktop-tower text-2xl text-orange-400"></i>
+                  <h4 class="font-bold text-slate-800">Máy ảo (VM) quá nặng nề</h4>
+                </div>
+                <p class="text-sm text-slate-600">Mỗi VM cần một HĐH riêng (Guest OS), tiêu tốn hàng GB RAM và mất vài phút để khởi động chỉ để chạy 1 ứng dụng nhỏ.</p>
+              </div>
+              <div class="card p-5 animate-item delay-400 border-l-4 border-brand-primary">
+                <div class="flex items-center gap-3 mb-2">
+                  <i class="ph ph-check-circle text-2xl text-brand-primary"></i>
+                  <h4 class="font-bold text-slate-800">Giải pháp: Container (Docker)</h4>
+                </div>
+                <p class="text-sm text-slate-600">Đóng gói "code + môi trường" thành một khối duy nhất. Chạy mọi nơi, siêu nhẹ, khởi động trong tích tắc.</p>
+              </div>
+            </div>
+            <div class="col animate-scale delay-300">
+              <div class="illust">
+                 <img src="images/startup_office.png" alt="Dev vs Ops" />
+                 <span class="illust-label">Developer vs Operations</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 2: KIẾN TRÚC -->
+    <div class="slide-page" id="slide-2" data-nav="1">
+      <div class="slide-shell">
+        <div class="slide-head animate-item delay-100">
+          <h2 class="text-3xl font-montserrat font-black title-modern mb-1">Máy Ảo (VM) vs Docker Container</h2>
+          <span class="text-xs font-bold text-brand-primary uppercase">Lesson 01 - So sánh Kiến trúc</span>
+        </div>
+        <div class="slide-body col animate-scale delay-200">
+          <div class="svg-container relative">
+             <svg id="svg-vm-vs-container" width="800" height="400" viewBox="0 0 800 400"></svg>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 3: BẢNG SO SÁNH -->
+    <div class="slide-page" id="slide-3" data-nav="1">
+      <div class="slide-shell">
+        <div class="slide-head animate-item delay-100">
+          <h2 class="text-3xl font-montserrat font-black title-modern mb-1">Tổng kết Khác biệt cốt lõi</h2>
+          <span class="text-xs font-bold text-brand-primary uppercase">Lesson 01 - VM vs Container</span>
+        </div>
+        <div class="slide-body col">
+          <div class="w-full bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden animate-item delay-200">
+            <table class="w-full text-left text-sm">
+              <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
+                <tr>
+                  <th class="px-6 py-4">Tiêu chí</th>
+                  <th class="px-6 py-4 text-orange-600">Virtual Machine (VM)</th>
+                  <th class="px-6 py-4 text-brand-primary">Docker Container</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                <tr><td class="px-6 py-4 font-medium">Kiến trúc</td><td class="px-6 py-4">Ảo hoá phần cứng (Hypervisor)</td><td class="px-6 py-4">Ảo hoá HĐH (Docker Engine)</td></tr>
+                <tr><td class="px-6 py-4 font-medium">Guest OS</td><td class="px-6 py-4">Mỗi VM có 1 HĐH riêng rẽ</td><td class="px-6 py-4">Dùng chung kernel với Host OS</td></tr>
+                <tr><td class="px-6 py-4 font-medium">Dung lượng</td><td class="px-6 py-4">Rất nặng (Hàng GB)</td><td class="px-6 py-4">Rất nhẹ (Vài MB - trăm MB)</td></tr>
+                <tr><td class="px-6 py-4 font-medium">Khởi động</td><td class="px-6 py-4">Chậm (Vài phút)</td><td class="px-6 py-4">Tức thời (Vài mili-giây)</td></tr>
+                <tr><td class="px-6 py-4 font-medium">Cách ly</td><td class="px-6 py-4">Cách ly hoàn toàn, bảo mật cao</td><td class="px-6 py-4">Cách ly Process mức HĐH</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 4: THỰC HÀNH (ĐỀ BÀI) -->
+    <div class="slide-page" id="slide-4" data-nav="1">
+      <div class="slide-shell">
+        <div class="slide-head animate-item delay-100">
+          <h2 class="text-3xl font-montserrat font-black title-modern mb-1">Thực hành: Triển khai Website</h2>
+          <span class="text-xs font-bold text-brand-primary uppercase">Lesson 01 - Cấu trúc 2 Slide Practice</span>
+        </div>
+        <div class="slide-body">
+          <div class="split" style="grid-template-columns: 5fr 7fr">
+            <div class="col space-y-4 animate-item delay-200">
+              <div class="card p-5 border-t-4 border-brand-primary">
+                <h3 class="font-bold text-lg text-brand-primary mb-2">🎯 Yêu cầu bài toán</h3>
+                <p class="text-sm text-slate-600 mb-4">Bạn có một source code Website tĩnh (HTML/CSS). Cần triển khai website này lên một máy chủ mới toanh hoàn toàn chưa cài gì.</p>
+                <div class="space-y-2">
+                  <div class="flex gap-2 items-start"><i class="ph ph-check-circle text-brand-primary mt-1"></i><span class="text-sm font-medium">Không dùng Container: Cài OS, Cài Nginx, Sửa config Nginx, Copy file.</span></div>
+                  <div class="flex gap-2 items-start"><i class="ph ph-check-circle text-brand-primary mt-1"></i><span class="text-sm font-medium">Dùng Container: Gói tất cả vào Image, sang máy chủ gõ 1 lệnh Run.</span></div>
+                </div>
+              </div>
+            </div>
+            <div class="col animate-item delay-300">
+              <div class="rounded-xl overflow-hidden shadow-lg border border-slate-700 bg-slate-900">
+                <div class="bg-slate-800 px-4 py-2 flex items-center gap-2 border-b border-slate-700">
+                  <div class="flex gap-1.5"><div class="w-3 h-3 rounded-full bg-red-500"></div><div class="w-3 h-3 rounded-full bg-yellow-500"></div><div class="w-3 h-3 rounded-full bg-green-500"></div></div>
+                  <span class="text-slate-400 text-xs font-mono ml-2">server-terminal</span>
+                </div>
+                <div class="p-4 font-mono text-sm text-slate-300 h-64 overflow-y-auto">
+                  <div class="text-slate-500"># Môi trường truyền thống:</div>
+                  <div class="mb-2"><span class="text-green-400">admin@server:~$</span> apt install nginx<br/>Reading package lists... Done<br/>Building dependency tree...</div>
+                  <div class="text-slate-500"># Môi trường Docker:</div>
+                  <div><span class="text-green-400">admin@server:~$</span> docker run -d -p 80:80 my-web-app<br/><span class="text-blue-400">c932ab1c...</span><br/>Server running immediately!</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 5: THỰC HÀNH (GIẢI PHÁP) -->
+    <div class="slide-page" id="slide-5" data-nav="1">
+      <div class="slide-shell">
+        <div class="slide-head animate-item delay-100">
+          <h2 class="text-3xl font-montserrat font-black title-modern mb-1">Luồng thực thi Đóng gói</h2>
+          <span class="text-xs font-bold text-brand-primary uppercase">Lesson 01 - Hoạt ảnh Logic</span>
+        </div>
+        <div class="slide-body">
+          <div class="split" style="grid-template-columns: 4fr 8fr">
+            <div class="col space-y-4 animate-item delay-200">
+              <div class="card p-5">
+                <h3 class="font-bold text-slate-800 mb-2">Quy trình Dockerize</h3>
+                <p class="text-sm text-slate-600">Thay vì setup thủ công, ta gói <b>Code + Nginx</b> vào một hộp (Container). Hộp này vứt lên máy nào cũng chạy được ngay lập tức không cần cài cắm gì thêm.</p>
+              </div>
+            </div>
+            <div class="col animate-scale delay-300">
+              <div class="svg-container relative" style="height: 350px">
+                 <svg id="svg-dockerize" width="100%" height="100%" viewBox="0 0 600 350"></svg>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= LESSON 2: IMAGE, CONTAINER, REGISTRY ================= -->
+    <!-- SLIDE 6: KHÁI NIỆM -->
+    <div class="slide-page" id="slide-6" data-nav="2">
+      <div class="slide-shell">
+        <div class="slide-head animate-item delay-100">
+          <h2 class="text-3xl font-montserrat font-black title-modern mb-1">Image, Container, Registry</h2>
+          <span class="text-xs font-bold text-brand-primary uppercase">Lesson 02 - 3 Trụ cột của Docker</span>
+        </div>
+        <div class="slide-body">
+          <div class="grid grid-cols-3 gap-6 w-full animate-scale delay-200">
+            <div class="card p-6 flex flex-col items-center text-center border-t-4 border-indigo-500">
+              <div class="w-16 h-16 rounded-full bg-indigo-50 text-indigo-500 flex items-center justify-center mb-4"><i class="ph ph-package text-3xl"></i></div>
+              <h4 class="font-bold text-lg mb-2">1. Image</h4>
+              <p class="text-sm text-slate-600">Bản thiết kế (Template) rỗng, read-only. Gói gọn OS, thư viện, code. Giống như file `.iso` cài Win.</p>
+            </div>
+            <div class="card p-6 flex flex-col items-center text-center border-t-4 border-brand-primary">
+              <div class="w-16 h-16 rounded-full bg-sky-50 text-brand-primary flex items-center justify-center mb-4"><i class="ph ph-box-arrow-up text-3xl"></i></div>
+              <h4 class="font-bold text-lg mb-2">2. Container</h4>
+              <p class="text-sm text-slate-600">Thực thể đang chạy của Image. Một Image có thể tạo ra vô số Container. Giống như máy tính đang chạy.</p>
+            </div>
+            <div class="card p-6 flex flex-col items-center text-center border-t-4 border-orange-500">
+              <div class="w-16 h-16 rounded-full bg-orange-50 text-orange-500 flex items-center justify-center mb-4"><i class="ph ph-cloud text-3xl"></i></div>
+              <h4 class="font-bold text-lg mb-2">3. Registry</h4>
+              <p class="text-sm text-slate-600">Kho lưu trữ Images trực tuyến. Nổi tiếng nhất là Docker Hub. Giống như Github nhưng dành cho Image.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 7: SVG L2 -->
+    <div class="slide-page" id="slide-7" data-nav="2">
+      <div class="slide-shell">
+        <div class="slide-head animate-item delay-100">
+          <h2 class="text-3xl font-montserrat font-black title-modern mb-1">Kiến trúc Tương tác</h2>
+          <span class="text-xs font-bold text-brand-primary uppercase">Lesson 02 - Luồng kéo/chạy Image</span>
+        </div>
+        <div class="slide-body col animate-scale delay-200">
+          <div class="svg-container relative h-[400px]">
+             <svg id="svg-registry-flow" width="800" height="400" viewBox="0 0 800 400"></svg>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 8: CÚ PHÁP -->
+    <div class="slide-page" id="slide-8" data-nav="2">
+      <div class="slide-shell">
+        <div class="slide-head animate-item delay-100">
+          <h2 class="text-3xl font-montserrat font-black title-modern mb-1">Cú pháp & Lệnh giao tiếp cơ bản</h2>
+          <span class="text-xs font-bold text-brand-primary uppercase">Lesson 02 - Syntax Template</span>
+        </div>
+        <div class="slide-body">
+          <div class="split">
+            <div class="col space-y-4 animate-item delay-200">
+              <div class="card p-5 border-l-4 border-indigo-500">
+                <h4 class="font-bold text-indigo-600 mb-2">Lấy Image từ Registry</h4>
+                <div class="bg-slate-900 rounded p-3 font-mono text-sm text-green-400">docker pull [IMAGE_NAME]:[TAG]</div>
+              </div>
+              <div class="card p-5 border-l-4 border-brand-primary">
+                <h4 class="font-bold text-brand-primary mb-2">Khởi chạy Container từ Image</h4>
+                <div class="bg-slate-900 rounded p-3 font-mono text-sm text-green-400">docker run [OPTIONS] [IMAGE_NAME]</div>
+              </div>
+              <div class="card p-5 border-l-4 border-orange-500">
+                <h4 class="font-bold text-orange-600 mb-2">Đẩy Image lên Registry</h4>
+                <div class="bg-slate-900 rounded p-3 font-mono text-sm text-green-400">docker push [REGISTRY]/[IMAGE_NAME]</div>
+              </div>
+            </div>
+            <div class="col animate-scale delay-300">
+              <div class="illust">
+                 <img src="images/company_fund.png" alt="Registry Storage" />
+                 <span class="illust-label">Storage Repository</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 9: THỰC HÀNH ĐỀ BÀI -->
+    <div class="slide-page" id="slide-9" data-nav="2">
+      <div class="slide-shell">
+        <div class="slide-head animate-item delay-100">
+          <h2 class="text-3xl font-montserrat font-black title-modern mb-1">Thực hành: Kéo Image Ubuntu</h2>
+          <span class="text-xs font-bold text-brand-primary uppercase">Lesson 02 - Pull & Run</span>
+        </div>
+        <div class="slide-body">
+          <div class="split" style="grid-template-columns: 5fr 7fr">
+            <div class="col space-y-4 animate-item delay-200">
+              <div class="card p-5 border-t-4 border-brand-primary">
+                <h3 class="font-bold text-lg text-brand-primary mb-2">🎯 Yêu cầu bài toán</h3>
+                <p class="text-sm text-slate-600 mb-4">Bạn đang dùng Windows/Mac, nhưng muốn thử nghiệm câu lệnh Linux trên hệ điều hành Ubuntu phiên bản 22.04.</p>
+                <div class="space-y-2">
+                  <div class="flex gap-2 items-start"><i class="ph ph-check-circle text-brand-primary mt-1"></i><span class="text-sm font-medium">B1: Kéo Image Ubuntu 22.04 từ Docker Hub.</span></div>
+                  <div class="flex gap-2 items-start"><i class="ph ph-check-circle text-brand-primary mt-1"></i><span class="text-sm font-medium">B2: Chạy một Container từ Image đó và mở terminal tương tác.</span></div>
+                </div>
+              </div>
+            </div>
+            <div class="col animate-item delay-300">
+              <div class="rounded-xl overflow-hidden shadow-lg border border-slate-700 bg-slate-900">
+                <div class="bg-slate-800 px-4 py-2 flex items-center gap-2 border-b border-slate-700">
+                  <div class="flex gap-1.5"><div class="w-3 h-3 rounded-full bg-red-500"></div><div class="w-3 h-3 rounded-full bg-yellow-500"></div><div class="w-3 h-3 rounded-full bg-green-500"></div></div>
+                </div>
+                <div class="p-4 font-mono text-sm text-slate-300 h-64 overflow-y-auto">
+                  <div><span class="text-green-400">admin@local:~$</span> docker pull ubuntu:22.04<br/>22.04: Pulling from library/ubuntu<br/>Digest: sha256:abc...<br/>Status: Downloaded newer image for ubuntu:22.04<br/><br/><span class="text-green-400">admin@local:~$</span> docker run -it ubuntu:22.04 /bin/bash<br/><span class="text-yellow-400">root@c8f932ab:/#</span> ls<br/>bin boot dev etc home lib media opt root...</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 10: THỰC HÀNH FLOW -->
+    <div class="slide-page" id="slide-10" data-nav="2">
+      <div class="slide-shell">
+        <div class="slide-head animate-item delay-100">
+          <h2 class="text-3xl font-montserrat font-black title-modern mb-1">Giải phẫu tiến trình Pull & Run</h2>
+          <span class="text-xs font-bold text-brand-primary uppercase">Lesson 02 - Logic thực thi</span>
+        </div>
+        <div class="slide-body col animate-scale delay-200">
+          <div class="svg-container relative h-[400px]">
+             <svg id="svg-pull-run-flow" width="800" height="400" viewBox="0 0 800 400"></svg>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= LESSON 3: CÀI ĐẶT DOCKER ================= -->
+    <!-- SLIDE 11: CÀI ĐẶT -->
+    <div class="slide-page" id="slide-11" data-nav="3">
+      <div class="slide-shell">
+        <div class="slide-head animate-item delay-100">
+          <h2 class="text-3xl font-montserrat font-black title-modern mb-1">Cài đặt Docker Desktop / Engine</h2>
+          <span class="text-xs font-bold text-brand-primary uppercase">Lesson 03 - Môi trường Hệ thống</span>
+        </div>
+        <div class="slide-body">
+          <div class="split">
+            <div class="col space-y-4 animate-item delay-200">
+              <div class="card p-5 border-l-4 border-blue-500">
+                <div class="flex items-center gap-3 mb-2">
+                  <i class="ph ph-windows-logo text-2xl text-blue-500"></i>
+                  <h4 class="font-bold text-slate-800">Windows / macOS</h4>
+                </div>
+                <p class="text-sm text-slate-600">Sử dụng <b>Docker Desktop</b> (Cung cấp UI quản lý + Ảo hoá WSL2/Hyperkit ngầm).</p>
+              </div>
+              <div class="card p-5 border-l-4 border-orange-500">
+                <div class="flex items-center gap-3 mb-2">
+                  <i class="ph ph-linux-logo text-2xl text-orange-500"></i>
+                  <h4 class="font-bold text-slate-800">Linux (Ubuntu/CentOS)</h4>
+                </div>
+                <p class="text-sm text-slate-600">Cài đặt native <b>Docker Engine</b> (Daemon chạy trực tiếp dưới background, rất nhẹ).</p>
+              </div>
+            </div>
+            <div class="col animate-scale delay-300">
+              <div class="illust">
+                 <img src="images/private_vault.png" alt="Docker Engine" />
+                 <span class="illust-label">Engine Setup</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 12: SVG L3 -->
+    <div class="slide-page" id="slide-12" data-nav="3">
+      <div class="slide-shell">
+        <div class="slide-head animate-item delay-100">
+          <h2 class="text-3xl font-montserrat font-black title-modern mb-1">Kiến trúc Docker Client - Daemon</h2>
+          <span class="text-xs font-bold text-brand-primary uppercase">Lesson 03 - Hoạt động ngầm</span>
+        </div>
+        <div class="slide-body col animate-scale delay-200">
+          <div class="svg-container relative h-[400px]">
+             <svg id="svg-client-daemon" width="800" height="400" viewBox="0 0 800 400"></svg>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 13: CÚ PHÁP -->
+    <div class="slide-page" id="slide-13" data-nav="3">
+      <div class="slide-shell">
+        <div class="slide-head animate-item delay-100">
+          <h2 class="text-3xl font-montserrat font-black title-modern mb-1">Lệnh kiểm tra môi trường</h2>
+          <span class="text-xs font-bold text-brand-primary uppercase">Lesson 03 - Syntax Template</span>
+        </div>
+        <div class="slide-body">
+          <div class="grid grid-cols-2 gap-6 w-full animate-item delay-200">
+            <div class="card p-6">
+              <h4 class="font-bold text-slate-800 mb-3"><i class="ph ph-check-circle text-brand-primary mr-2"></i>Kiểm tra phiên bản Client & Server</h4>
+              <div class="bg-slate-900 rounded p-4 font-mono text-sm text-green-400 mb-2">docker version</div>
+              <p class="text-xs text-slate-500">Phải hiển thị đủ 2 phần Client và Server. Nếu Server lỗi, tức là Daemon chưa chạy.</p>
+            </div>
+            <div class="card p-6">
+              <h4 class="font-bold text-slate-800 mb-3"><i class="ph ph-info text-brand-primary mr-2"></i>Thông tin chi tiết Engine</h4>
+              <div class="bg-slate-900 rounded p-4 font-mono text-sm text-green-400 mb-2">docker info</div>
+              <p class="text-xs text-slate-500">Xem số lượng Containers, Images hiện có, Cấu hình RAM/CPU cấp cho Docker.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= LESSON 4: VÒNG ĐỜI CONTAINER ================= -->
+    <!-- SLIDE 14: KHÁI NIỆM -->
+    <div class="slide-page" id="slide-14" data-nav="4">
+      <div class="slide-shell">
+        <div class="slide-head animate-item delay-100">
+          <h2 class="text-3xl font-montserrat font-black title-modern mb-1">Các trạng thái Vòng đời Container</h2>
+          <span class="text-xs font-bold text-brand-primary uppercase">Lesson 04 - Lifecycle</span>
+        </div>
+        <div class="slide-body">
+          <div class="grid grid-cols-4 gap-4 w-full animate-scale delay-200">
+            <div class="card p-4 text-center border-t-4 border-slate-400">
+              <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-500 mx-auto flex items-center justify-center mb-2"><i class="ph ph-plus text-xl"></i></div>
+              <h4 class="font-bold text-sm mb-1">Created</h4>
+              <p class="text-xs text-slate-500">Khởi tạo vỏ rỗng, chưa cấp phát tài nguyên chạy.</p>
+            </div>
+            <div class="card p-4 text-center border-t-4 border-green-500">
+              <div class="w-12 h-12 rounded-full bg-green-50 text-green-600 mx-auto flex items-center justify-center mb-2"><i class="ph ph-play text-xl"></i></div>
+              <h4 class="font-bold text-sm mb-1">Running</h4>
+              <p class="text-xs text-slate-500">Process bên trong đang thực thi, tốn CPU/RAM.</p>
+            </div>
+            <div class="card p-4 text-center border-t-4 border-yellow-500">
+              <div class="w-12 h-12 rounded-full bg-yellow-50 text-yellow-600 mx-auto flex items-center justify-center mb-2"><i class="ph ph-pause text-xl"></i></div>
+              <h4 class="font-bold text-sm mb-1">Paused</h4>
+              <p class="text-xs text-slate-500">Đóng băng process, lưu trạng thái RAM.</p>
+            </div>
+            <div class="card p-4 text-center border-t-4 border-red-500">
+              <div class="w-12 h-12 rounded-full bg-red-50 text-red-600 mx-auto flex items-center justify-center mb-2"><i class="ph ph-stop text-xl"></i></div>
+              <h4 class="font-bold text-sm mb-1">Exited / Stopped</h4>
+              <p class="text-xs text-slate-500">Tiến trình kết thúc, trả lại tài nguyên.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 15: SVG L4 -->
+    <div class="slide-page" id="slide-15" data-nav="4">
+      <div class="slide-shell">
+        <div class="slide-head animate-item delay-100">
+          <h2 class="text-3xl font-montserrat font-black title-modern mb-1">State Machine Flow</h2>
+          <span class="text-xs font-bold text-brand-primary uppercase">Lesson 04 - Sơ đồ chuyển đổi trạng thái</span>
+        </div>
+        <div class="slide-body col animate-scale delay-200">
+          <div class="svg-container relative h-[400px]">
+             <svg id="svg-lifecycle" width="800" height="400" viewBox="0 0 800 400"></svg>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 16: CÚ PHÁP -->
+    <div class="slide-page" id="slide-16" data-nav="4">
+      <div class="slide-shell">
+        <div class="slide-head animate-item delay-100">
+          <h2 class="text-3xl font-montserrat font-black title-modern mb-1">Bộ lệnh quản lý Vòng đời</h2>
+          <span class="text-xs font-bold text-brand-primary uppercase">Lesson 04 - Syntax Template</span>
+        </div>
+        <div class="slide-body">
+          <div class="grid grid-cols-2 gap-4 w-full animate-item delay-200">
+            <div class="card p-4">
+              <h4 class="font-bold text-slate-800 text-sm mb-2">Khởi tạo và chạy mới</h4>
+              <div class="bg-slate-900 rounded p-2 font-mono text-xs text-green-400">docker run [OPTIONS] [IMAGE]</div>
+              <p class="text-[11px] text-slate-500 mt-1">Options hay dùng: -d (chạy nền), -p (map port), --name</p>
+            </div>
+            <div class="card p-4">
+              <h4 class="font-bold text-slate-800 text-sm mb-2">Liệt kê container</h4>
+              <div class="bg-slate-900 rounded p-2 font-mono text-xs text-green-400">docker ps [-a]</div>
+              <p class="text-[11px] text-slate-500 mt-1">-a để xem cả các container đã stop.</p>
+            </div>
+            <div class="card p-4">
+              <h4 class="font-bold text-slate-800 text-sm mb-2">Dừng container</h4>
+              <div class="bg-slate-900 rounded p-2 font-mono text-xs text-green-400">docker stop [CONTAINER_ID]</div>
+            </div>
+            <div class="card p-4">
+              <h4 class="font-bold text-slate-800 text-sm mb-2">Xoá container</h4>
+              <div class="bg-slate-900 rounded p-2 font-mono text-xs text-green-400">docker rm [-f] [CONTAINER_ID]</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 17: THỰC HÀNH -->
+    <div class="slide-page" id="slide-17" data-nav="4">
+      <div class="slide-shell">
+        <div class="slide-head animate-item delay-100">
+          <h2 class="text-3xl font-montserrat font-black title-modern mb-1">Thực hành: Chạy web server ngầm</h2>
+          <span class="text-xs font-bold text-brand-primary uppercase">Lesson 04 - Nginx Background Mode</span>
+        </div>
+        <div class="slide-body">
+          <div class="split" style="grid-template-columns: 5fr 7fr">
+            <div class="col space-y-4 animate-item delay-200">
+              <div class="card p-5 border-t-4 border-brand-primary">
+                <h3 class="font-bold text-lg text-brand-primary mb-2">🎯 Yêu cầu</h3>
+                <p class="text-sm text-slate-600 mb-4">Chạy Nginx dưới background, mở port ra ngoài để trình duyệt truy cập được. Đặt tên dễ nhớ.</p>
+                <div class="space-y-2">
+                  <div class="flex gap-2 items-start"><i class="ph ph-check-circle text-brand-primary mt-1"></i><span class="text-sm font-medium">Chạy: docker run -d -p 8080:80 --name web nginx</span></div>
+                  <div class="flex gap-2 items-start"><i class="ph ph-check-circle text-brand-primary mt-1"></i><span class="text-sm font-medium">Kiểm tra: docker ps</span></div>
+                  <div class="flex gap-2 items-start"><i class="ph ph-check-circle text-brand-primary mt-1"></i><span class="text-sm font-medium">Dọn dẹp: docker stop web && docker rm web</span></div>
+                </div>
+              </div>
+            </div>
+            <div class="col animate-item delay-300">
+              <div class="rounded-xl overflow-hidden shadow-lg border border-slate-700 bg-slate-900">
+                <div class="bg-slate-800 px-4 py-2 border-b border-slate-700">
+                  <div class="flex gap-1.5"><div class="w-3 h-3 rounded-full bg-red-500"></div><div class="w-3 h-3 rounded-full bg-yellow-500"></div><div class="w-3 h-3 rounded-full bg-green-500"></div></div>
+                </div>
+                <div class="p-4 font-mono text-sm text-slate-300 h-64 overflow-y-auto whitespace-pre">
+<span class="text-green-400">~$</span> docker run -d -p 8080:80 --name web nginx
+f8e9123...
+<span class="text-green-400">~$</span> docker ps
+CONTAINER ID  IMAGE  COMMAND       PORTS                  NAMES
+f8e9123...    nginx  "nginx -g.."  0.0.0.0:8080->80/tcp   web
+<span class="text-green-400">~$</span> docker stop web
+web
+<span class="text-green-400">~$</span> docker rm web
+web</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= LESSON 5: LOGS & EXEC ================= -->
+    <!-- SLIDE 18: KHÁI NIỆM -->
+    <div class="slide-page" id="slide-18" data-nav="5">
+      <div class="slide-shell">
+        <div class="slide-head animate-item delay-100">
+          <h2 class="text-3xl font-montserrat font-black title-modern mb-1">Kiểm tra Logs & Truy cập Container</h2>
+          <span class="text-xs font-bold text-brand-primary uppercase">Lesson 05 - Debugging cơ bản</span>
+        </div>
+        <div class="slide-body">
+          <div class="split">
+            <div class="col space-y-4 animate-item delay-200">
+              <div class="card p-5 border-l-4 border-indigo-500">
+                <h4 class="font-bold text-indigo-600 mb-1">docker logs</h4>
+                <p class="text-sm text-slate-600">Lấy output từ STDOUT/STDERR của process chính chạy trong container. Dùng để xem lỗi khi app crash.</p>
+                <div class="bg-slate-900 rounded p-2 mt-2 font-mono text-xs text-green-400">docker logs -f [CONTAINER]</div>
+              </div>
+              <div class="card p-5 border-l-4 border-brand-primary">
+                <h4 class="font-bold text-brand-primary mb-1">docker exec</h4>
+                <p class="text-sm text-slate-600">Thực thi một lệnh bổ sung bên trong container đang chạy. Thường dùng để mở bash/sh can thiệp file.</p>
+                <div class="bg-slate-900 rounded p-2 mt-2 font-mono text-xs text-green-400">docker exec -it [CONTAINER] /bin/sh</div>
+              </div>
+            </div>
+            <div class="col animate-scale delay-300">
+              <div class="illust">
+                 <img src="images/abstract_override.png" alt="Debugging" />
+                 <span class="illust-label">Inside Container</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 19: SVG L5 -->
+    <div class="slide-page" id="slide-19" data-nav="5">
+      <div class="slide-shell">
+        <div class="slide-head animate-item delay-100">
+          <h2 class="text-3xl font-montserrat font-black title-modern mb-1">Cơ chế Exec (Interactive Terminal)</h2>
+          <span class="text-xs font-bold text-brand-primary uppercase">Lesson 05 - Xuyên phá không gian cách ly</span>
+        </div>
+        <div class="slide-body col animate-scale delay-200">
+          <div class="svg-container relative h-[400px]">
+             <svg id="svg-exec-flow" width="800" height="400" viewBox="0 0 800 400"></svg>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 20: SUMMARY -->
+    <div class="slide-page" id="slide-20" data-nav="5">
+      <div class="slide-shell">
+        <div class="slide-head animate-item delay-100">
+          <h2 class="text-3xl font-montserrat font-black title-modern mb-1">Tổng kết Session 02</h2>
+          <span class="text-xs font-bold text-brand-primary uppercase">Mindmap Tóm tắt</span>
+        </div>
+        <div class="slide-body col animate-scale delay-200">
+          <div class="w-full bg-white rounded-xl shadow border border-slate-200 p-6 flex flex-col gap-4 relative">
+             <div class="text-center font-bold text-xl text-brand-black mb-4">Docker Architecture & Lifecycle</div>
+             
+             <div class="flex justify-between items-center bg-slate-50 p-4 rounded-lg border border-slate-200">
+                <div class="w-[30%] text-center">
+                  <div class="font-bold text-orange-500 mb-1">Registry</div>
+                  <div class="text-xs text-slate-500">Lưu trữ mây (DockerHub)</div>
+                </div>
+                <div class="w-[5%] text-center font-bold text-brand-primary">pull →</div>
+                <div class="w-[30%] text-center">
+                  <div class="font-bold text-indigo-500 mb-1">Image</div>
+                  <div class="text-xs text-slate-500">Template / Bản thiết kế</div>
+                </div>
+                <div class="w-[5%] text-center font-bold text-brand-primary">run →</div>
+                <div class="w-[30%] text-center">
+                  <div class="font-bold text-green-500 mb-1">Container</div>
+                  <div class="text-xs text-slate-500">Process đang chạy (Isolted)</div>
+                </div>
+             </div>
+
+             <div class="grid grid-cols-3 gap-4 mt-4">
+                <div class="card-soft p-3">
+                  <div class="font-bold text-sm text-slate-700 border-b pb-2 mb-2">Lệnh cơ bản</div>
+                  <ul class="text-xs text-slate-600 space-y-1 font-mono">
+                    <li>docker pull</li>
+                    <li>docker run</li>
+                    <li>docker ps</li>
+                    <li>docker stop / rm</li>
+                  </ul>
+                </div>
+                <div class="card-soft p-3">
+                  <div class="font-bold text-sm text-slate-700 border-b pb-2 mb-2">Options (Run)</div>
+                  <ul class="text-xs text-slate-600 space-y-1 font-mono">
+                    <li>-d (Detached/Background)</li>
+                    <li>-p host:container (Port)</li>
+                    <li>--name (Đặt tên)</li>
+                    <li>-it (Interactive TTY)</li>
+                  </ul>
+                </div>
+                <div class="card-soft p-3">
+                  <div class="font-bold text-sm text-slate-700 border-b pb-2 mb-2">Debug Tools</div>
+                  <ul class="text-xs text-slate-600 space-y-1 font-mono">
+                    <li>docker logs -f</li>
+                    <li>docker exec -it</li>
+                    <li>docker info</li>
+                    <li>docker version</li>
+                  </ul>
+                </div>
+             </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="nav-btn nav-prev" onclick="changeSlide(-1)"><i class="ph ph-caret-left text-lg"></i></div>
+  <div class="nav-btn nav-next" onclick="changeSlide(1)"><i class="ph ph-caret-right text-lg"></i></div>
+  <div class="slide-counter" id="slideCounter">1 / 1</div>
+</div>
+
+<script>
+  const slides = document.querySelectorAll(".slide-page");
+  let currentGlobalSlide = 0;
+  const totalSlides = slides.length;
+  
+  function goToSlide(i) {
+    if (i < 0 || i >= totalSlides) return;
+    slides.forEach(s => s.classList.remove("active"));
+    void slides[i].offsetWidth; 
+    slides[i].classList.add("active");
+    currentGlobalSlide = i;
+    document.getElementById("slideCounter").textContent = `${i + 1} / ${totalSlides}`;
+    document.getElementById("progressBar").style.width = `${((i + 1) / totalSlides) * 100}%`;
+  }
+  
+  function changeSlide(d) {
+    const n = currentGlobalSlide + d;
+    if (n >= 0 && n < totalSlides) goToSlide(n);
+  }
+  
+  document.addEventListener("keydown", e => {
+    if (e.key === "ArrowRight" || e.key === " " || e.key === "Enter") {
+      e.preventDefault(); changeSlide(1);
+    } else if (e.key === "ArrowLeft") {
+      e.preventDefault(); changeSlide(-1);
+    }
+  });
+  
+  goToSlide(0);
+
+  // ==========================================
+  // GSAP FLOWCHART ENGINE FOR DOCKER
+  // ==========================================
+  const svgNS = "http://www.w3.org/2000/svg";
+
+  function drawBox(svg, id, x, y, w, h, title, items, bgColor="#f8fafc", borderColor="#cbd5e1", titleColor="#475569") {
+    const g = document.createElementNS(svgNS, "g");
+    g.setAttribute("id", id);
+    
+    const r = document.createElementNS(svgNS, "rect");
+    r.setAttribute("x", x); r.setAttribute("y", y);
+    r.setAttribute("width", w); r.setAttribute("height", h);
+    r.setAttribute("rx", 8);
+    r.setAttribute("fill", "#fff");
+    r.setAttribute("stroke", borderColor);
+    r.setAttribute("stroke-width", "2");
+    g.appendChild(r);
+    
+    const rT = document.createElementNS(svgNS, "rect");
+    rT.setAttribute("x", x); rT.setAttribute("y", y);
+    rT.setAttribute("width", w); rT.setAttribute("height", 30);
+    rT.setAttribute("rx", 8);
+    const path = `M${x+8},${y} L${x+w-8},${y} A8,8 0 0,1 ${x+w},${y+8} L${x+w},${y+30} L${x},${y+30} L${x},${y+8} A8,8 0 0,1 ${x+8},${y} Z`;
+    const header = document.createElementNS(svgNS, "path");
+    header.setAttribute("d", path);
+    header.setAttribute("fill", bgColor);
+    header.setAttribute("stroke", borderColor);
+    header.setAttribute("stroke-width", "2");
+    g.appendChild(header);
+
+    const t = document.createElementNS(svgNS, "text");
+    t.setAttribute("x", x+w/2); t.setAttribute("y", y+20);
+    t.setAttribute("text-anchor", "middle");
+    t.setAttribute("font-family", "monospace");
+    t.setAttribute("font-size", "14");
+    t.setAttribute("font-weight", "bold");
+    t.setAttribute("fill", titleColor);
+    t.textContent = title;
+    g.appendChild(t);
+    
+    let currentY = y + 50;
+    items.forEach(item => {
+       const text = document.createElementNS(svgNS, "text");
+       text.setAttribute("x", x+w/2); text.setAttribute("y", currentY);
+       text.setAttribute("text-anchor", "middle");
+       text.setAttribute("font-family", "monospace");
+       text.setAttribute("font-size", "12");
+       text.setAttribute("fill", "#475569");
+       text.textContent = item;
+       g.appendChild(text);
+       currentY += 20;
+    });
+
+    svg.appendChild(g);
+  }
+
+  function drawLine(svg, x1, y1, x2, y2, color="#94a3b8", isDashed=false) {
+    const l = document.createElementNS(svgNS, "line");
+    l.setAttribute("x1", x1); l.setAttribute("y1", y1);
+    l.setAttribute("x2", x2); l.setAttribute("y2", y2);
+    l.setAttribute("stroke", color);
+    l.setAttribute("stroke-width", "2");
+    if(isDashed) l.setAttribute("stroke-dasharray", "5,5");
+    svg.insertBefore(l, svg.firstChild);
+    return l;
+  }
+
+  function drawArrow(svg, x1, y1, x2, y2, color="#94a3b8") {
+    let defs = svg.querySelector("defs");
+    if(!defs) {
+        defs = document.createElementNS(svgNS, "defs");
+        svg.appendChild(defs);
+    }
+    const markerId = "arrow-" + color.replace("#","");
+    if(!svg.querySelector("#"+markerId)) {
+        const marker = document.createElementNS(svgNS, "marker");
+        marker.setAttribute("id", markerId);
+        marker.setAttribute("markerWidth", "10");
+        marker.setAttribute("markerHeight", "10");
+        marker.setAttribute("refX", "9");
+        marker.setAttribute("refY", "3");
+        marker.setAttribute("orient", "auto");
+        const path = document.createElementNS(svgNS, "path");
+        path.setAttribute("d", "M0,0 L0,6 L9,3 z");
+        path.setAttribute("fill", color);
+        marker.appendChild(path);
+        defs.appendChild(marker);
+    }
+    const l = drawLine(svg, x1, y1, x2, y2, color);
+    l.setAttribute("marker-end", `url(#${markerId})`);
+    return l;
+  }
+
+  function launchPacket(svg, pathNodes, color="#0ea5e9", dur=0.6, repeatDelay=1) {
+    const p = document.createElementNS(svgNS, "circle");
+    p.setAttribute("r", 5);
+    p.setAttribute("fill", color);
+    p.setAttribute("cx", pathNodes[0][0]);
+    p.setAttribute("cy", pathNodes[0][1]);
+    p.style.filter = `drop-shadow(0 0 6px ${color})`;
+    svg.appendChild(p);
+    
+    const tl = gsap.timeline({repeat: -1, repeatDelay: repeatDelay});
+    for(let i=1; i<pathNodes.length; i++) {
+       tl.to(p, {attr: {cx: pathNodes[i][0], cy: pathNodes[i][1]}, duration: dur, ease: "none"});
+    }
+    tl.to(p, {opacity: 0, duration: 0.2});
+  }
+
+  // 1. VM vs Container
+  const sVmCont = document.getElementById("svg-vm-vs-container");
+  if(sVmCont) {
+    // VM Side
+    drawBox(sVmCont, "vm-hw", 50, 320, 300, 40, "Hardware", [], "#e2e8f0", "#94a3b8");
+    drawBox(sVmCont, "vm-hyp", 50, 260, 300, 40, "Hypervisor", [], "#fef3c7", "#d97706", "#b45309");
+    drawBox(sVmCont, "vm-g1", 50, 160, 140, 80, "Guest OS 1", ["(Nặng vài GB)"], "#fecdd3", "#f43f5e", "#9f1239");
+    drawBox(sVmCont, "vm-g2", 210, 160, 140, 80, "Guest OS 2", ["(Nặng vài GB)"], "#fecdd3", "#f43f5e", "#9f1239");
+    drawBox(sVmCont, "vm-a1", 50, 60, 140, 80, "App 1", ["Bins/Libs"], "#e0f2fe", "#0ea5e9", "#0284c7");
+    drawBox(sVmCont, "vm-a2", 210, 60, 140, 80, "App 2", ["Bins/Libs"], "#e0f2fe", "#0ea5e9", "#0284c7");
+    
+    // Container Side
+    drawBox(sVmCont, "c-hw", 450, 320, 300, 40, "Hardware", [], "#e2e8f0", "#94a3b8");
+    drawBox(sVmCont, "c-os", 450, 260, 300, 40, "Host OS", [], "#fef3c7", "#d97706", "#b45309");
+    drawBox(sVmCont, "c-eng", 450, 200, 300, 40, "Docker Engine", [], "#e0e7ff", "#6366f1", "#4338ca");
+    drawBox(sVmCont, "c-a1", 450, 60, 140, 120, "App 1", ["Bins/Libs", "(Vài MB)"], "#e0f2fe", "#0ea5e9", "#0284c7");
+    drawBox(sVmCont, "c-a2", 610, 60, 140, 120, "App 2", ["Bins/Libs", "(Vài MB)"], "#e0f2fe", "#0ea5e9", "#0284c7");
+
+    const t1 = document.createElementNS(svgNS, "text");
+    t1.setAttribute("x", 200); t1.setAttribute("y", 30); t1.setAttribute("text-anchor", "middle");
+    t1.setAttribute("font-weight", "bold"); t1.textContent = "Virtual Machine";
+    sVmCont.appendChild(t1);
+
+    const t2 = document.createElementNS(svgNS, "text");
+    t2.setAttribute("x", 600); t2.setAttribute("y", 30); t2.setAttribute("text-anchor", "middle");
+    t2.setAttribute("font-weight", "bold"); t2.textContent = "Docker Container";
+    sVmCont.appendChild(t2);
+  }
+
+  // 2. Dockerize Flow
+  const sDock = document.getElementById("svg-dockerize");
+  if(sDock) {
+     drawBox(sDock, "code", 50, 50, 120, 80, "Source Code", ["(HTML/CSS)"], "#f8fafc", "#94a3b8");
+     drawBox(sDock, "env", 50, 200, 120, 80, "Môi trường", ["(Nginx)"], "#fef3c7", "#d97706");
+     
+     drawBox(sDock, "img", 300, 125, 120, 80, "Image", ["Gói chung"], "#e0f2fe", "#0ea5e9");
+     drawBox(sDock, "run", 550, 125, 100, 80, "Run!", [], "#dcfce7", "#22c55e");
+
+     drawArrow(sDock, 170, 90, 300, 165);
+     drawArrow(sDock, 170, 240, 300, 165);
+     drawArrow(sDock, 420, 165, 550, 165, "#0ea5e9");
+
+     launchPacket(sDock, [[170,90], [300,165]], "#94a3b8");
+     launchPacket(sDock, [[170,240], [300,165]], "#d97706");
+     launchPacket(sDock, [[420,165], [550,165]], "#0ea5e9");
+  }
+
+  // 3. Registry Flow
+  const sReg = document.getElementById("svg-registry-flow");
+  if(sReg) {
+     drawBox(sReg, "reg", 350, 20, 100, 80, "Registry", ["(Cloud)"], "#ffedd5", "#f97316");
+     drawBox(sReg, "loc", 350, 160, 100, 80, "Image", ["(Local)"], "#e0f2fe", "#0ea5e9");
+     drawBox(sReg, "con1", 150, 300, 100, 80, "Container 1", [], "#dcfce7", "#22c55e");
+     drawBox(sReg, "con2", 550, 300, 100, 80, "Container 2", [], "#dcfce7", "#22c55e");
+
+     drawArrow(sReg, 400, 100, 400, 160, "#0ea5e9");
+     drawArrow(sReg, 380, 240, 200, 300, "#22c55e");
+     drawArrow(sReg, 420, 240, 600, 300, "#22c55e");
+
+     const text1 = document.createElementNS(svgNS, "text");
+     text1.setAttribute("x", 420); text1.setAttribute("y", 135); text1.textContent = "docker pull";
+     sReg.appendChild(text1);
+
+     const text2 = document.createElementNS(svgNS, "text");
+     text2.setAttribute("x", 250); text2.setAttribute("y", 260); text2.textContent = "docker run";
+     sReg.appendChild(text2);
+
+     launchPacket(sReg, [[400,100], [400,160]], "#0ea5e9");
+     launchPacket(sReg, [[380,240], [200,300]], "#22c55e", 0.6, 2);
+     launchPacket(sReg, [[420,240], [600,300]], "#22c55e", 0.6, 2.5);
+  }
+
+  // 4. Pull/Run Flow
+  const sPull = document.getElementById("svg-pull-run-flow");
+  if(sPull) {
+     drawBox(sPull, "dhub", 50, 160, 120, 80, "Docker Hub", [], "#ffedd5", "#f97316");
+     drawBox(sPull, "deng", 300, 160, 120, 80, "Docker Engine", ["(Local)"], "#e0e7ff", "#6366f1");
+     drawBox(sPull, "dcon", 550, 160, 120, 80, "Container", ["(Running)"], "#dcfce7", "#22c55e");
+
+     drawArrow(sPull, 170, 200, 300, 200, "#6366f1");
+     drawArrow(sPull, 420, 200, 550, 200, "#22c55e");
+
+     launchPacket(sPull, [[170,200], [300,200]], "#f97316", 1);
+     launchPacket(sPull, [[420,200], [550,200]], "#6366f1", 1, 2);
+  }
+
+  // 5. Client Daemon
+  const sCD = document.getElementById("svg-client-daemon");
+  if(sCD) {
+     drawBox(sCD, "cli", 50, 160, 150, 80, "Docker CLI", ["(Terminal)"], "#f1f5f9", "#94a3b8");
+     drawBox(sCD, "dae", 350, 160, 150, 80, "Docker Daemon", ["(Background)"], "#e0e7ff", "#6366f1");
+     drawBox(sCD, "api", 240, 130, 70, 30, "REST", ["API"], "#fef3c7", "#d97706");
+     
+     drawArrow(sCD, 200, 200, 350, 200, "#0ea5e9");
+     drawArrow(sCD, 350, 180, 200, 180, "#22c55e");
+
+     launchPacket(sCD, [[200,200], [350,200]], "#0ea5e9", 0.8, 1);
+     launchPacket(sCD, [[350,180], [200,180]], "#22c55e", 0.8, 1);
+  }
+
+  // 6. Lifecycle
+  const sLife = document.getElementById("svg-lifecycle");
+  if(sLife) {
+     drawBox(sLife, "l-cre", 50, 160, 100, 60, "Created", [], "#f1f5f9", "#94a3b8");
+     drawBox(sLife, "l-run", 250, 160, 100, 60, "Running", [], "#dcfce7", "#22c55e");
+     drawBox(sLife, "l-pau", 250, 50, 100, 60, "Paused", [], "#fef3c7", "#d97706");
+     drawBox(sLife, "l-stp", 450, 160, 100, 60, "Stopped", [], "#fee2e2", "#ef4444");
+
+     drawArrow(sLife, 150, 190, 250, 190, "#22c55e"); // start
+     drawArrow(sLife, 300, 160, 300, 110, "#d97706"); // pause
+     drawArrow(sLife, 320, 110, 320, 160, "#22c55e"); // unpause
+     drawArrow(sLife, 350, 190, 450, 190, "#ef4444"); // stop
+     drawArrow(sLife, 450, 170, 350, 170, "#22c55e"); // restart
+
+     const dot = document.createElementNS(svgNS, "circle");
+     dot.setAttribute("r", 8); dot.setAttribute("fill", "#0ea5e9");
+     sLife.appendChild(dot);
+     
+     const tl = gsap.timeline({repeat: -1, repeatDelay: 1});
+     tl.set(dot, {cx: 100, cy: 150})
+       .to(dot, {cx: 300, duration: 1, ease: "power2.inOut"}) // start
+       .to(dot, {cy: 40, fill: "#d97706", duration: 0.8, ease: "power2.inOut"}) // pause
+       .to(dot, {cy: 150, fill: "#22c55e", duration: 0.8, ease: "power2.inOut"}) // unpause
+       .to(dot, {cx: 500, fill: "#ef4444", duration: 1, ease: "power2.inOut"}) // stop
+       .to(dot, {cx: 300, fill: "#22c55e", duration: 1, ease: "power2.inOut"}) // restart
+       .to(dot, {opacity: 0, duration: 0.5});
+  }
+
+  // 7. Exec
+  const sExec = document.getElementById("svg-exec-flow");
+  if(sExec) {
+     drawBox(sExec, "ex-out", 50, 160, 150, 80, "Host Terminal", [], "#f1f5f9", "#94a3b8");
+     drawBox(sExec, "ex-in", 450, 120, 200, 160, "Running Container", ["Nginx / App"], "#dcfce7", "#22c55e");
+     
+     const line = drawArrow(sExec, 200, 200, 450, 200, "#ef4444");
+     line.setAttribute("stroke-width", "4");
+     line.setAttribute("stroke-dasharray", "8,4");
+     
+     const text = document.createElementNS(svgNS, "text");
+     text.setAttribute("x", 320); text.setAttribute("y", 185); text.setAttribute("text-anchor", "middle");
+     text.setAttribute("font-weight", "bold"); text.setAttribute("fill", "#ef4444"); text.textContent = "docker exec -it";
+     sExec.appendChild(text);
+
+     launchPacket(sExec, [[200,200], [450,200]], "#ef4444", 0.6, 1.5);
+  }
+
+</script>
+</body>
+</html>
